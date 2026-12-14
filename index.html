@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Line Counter</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --border: #2d3a4f;
+      --text: #e7ecf3;
+      --muted: #8b9cb3;
+      --accent: #3dd68c;
+      --accent-dim: #2a9d63;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "SF Mono", "Cascadia Code", "Segoe UI Mono", ui-monospace, monospace;
+      background: radial-gradient(ellipse 80% 50% at 50% -20%, #1e3a2f 0%, var(--bg) 55%);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 3rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+      max-width: 42rem;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.35rem;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin: 0;
+    }
+
+    main {
+      width: 100%;
+      max-width: 42rem;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    @media (max-width: 520px) {
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+
+    .editor-wrap {
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--surface);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 280px;
+      padding: 1rem 1.1rem;
+      border: none;
+      resize: vertical;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+
+    textarea:focus {
+      outline: 2px solid var(--accent-dim);
+      outline-offset: -2px;
+    }
+
+    textarea::placeholder {
+      color: var(--muted);
+      opacity: 0.7;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      border-top: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    button {
+      font: inherit;
+      font-size: 0.8rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    button:hover {
+      border-color: var(--accent-dim);
+      background: #15202b;
+    }
+
+    button.primary {
+      border-color: var(--accent-dim);
+      color: var(--accent);
+    }
+
+    footer {
+      margin-top: 1.25rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Line Counter</h1>
+    <p class="subtitle">Paste or type text — counts update as you edit.</p>
+  </header>
+
+  <main>
+    <div class="stats" aria-live="polite">
+      <div class="stat">
+        <div class="stat-value" id="lines">0</div>
+        <div class="stat-label">Lines</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="nonempty">0</div>
+        <div class="stat-label">Non-empty</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="words">0</div>
+        <div class="stat-label">Words</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="chars">0</div>
+        <div class="stat-label">Characters</div>
+      </div>
+    </div>
+
+    <div class="editor-wrap">
+      <textarea
+        id="input"
+        placeholder="Enter or paste your text here…"
+        spellcheck="false"
+        autofocus
+      ></textarea>
+      <div class="toolbar">
+        <button type="button" id="clear">Clear</button>
+        <button type="button" id="sample" class="primary">Sample text</button>
+      </div>
+    </div>
+  </main>
+
+  <footer>Browser version of the linecounter idea — open this file directly in any browser.</footer>
+
+  <script>
+    const input = document.getElementById("input");
+    const linesEl = document.getElementById("lines");
+    const nonemptyEl = document.getElementById("nonempty");
+    const wordsEl = document.getElementById("words");
+    const charsEl = document.getElementById("chars");
+
+    function countLines(text) {
+      if (text.length === 0) return 0;
+      let n = 1;
+      for (let i = 0; i < text.length; i++) {
+        if (text.charCodeAt(i) === 10) n++;
+      }
+      return n;
+    }
+
+    function countNonEmpty(text) {
+      const parts = text.split(/\r?\n/);
+      let n = 0;
+      for (const line of parts) {
+        if (line.trim().length > 0) n++;
+      }
+      return n;
+    }
+
+    function countWords(text) {
+      const trimmed = text.trim();
+      if (!trimmed) return 0;
+      return trimmed.split(/\s+/).length;
+    }
+
+    function update() {
+      const text = input.value;
+      linesEl.textContent = String(countLines(text));
+      nonemptyEl.textContent = String(countNonEmpty(text));
+      wordsEl.textContent = String(countWords(text));
+      charsEl.textContent = String(text.length);
+    }
+
+    input.addEventListener("input", update);
+
+    document.getElementById("clear").addEventListener("click", () => {
+      input.value = "";
+      update();
+      input.focus();
+    });
+
+    document.getElementById("sample").addEventListener("click", () => {
+      input.value =
+        "fn main() {\n    println!(\"Hello\");\n}\n\n// empty line above counts as a line\n";
+      update();
+      input.focus();
+    });
+
+    update();
+  </script>
+</body>
+</html>
